@@ -27,7 +27,7 @@ www/     (si usás WAMP)
 1. Abrí **phpMyAdmin**.
 2. Creá una base de datos llamada:
 ```
-inscripciones_db
+inscripcionesinstitucion
 ```
 3. Importá el archivo SQL incluido en el proyecto:
 ```

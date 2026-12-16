@@ -14,7 +14,7 @@
     include("validar_sesion.php");
     include("recursos.php");
 
-    $resultado = $inscripciones->ObtenerInscripciones()
+    $resultado = $inscripciones->ObtenerInscripciones();
 
     $total_registros = $total_result['total'];
 
