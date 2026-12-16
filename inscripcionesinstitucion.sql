@@ -21,55 +21,64 @@ SET time_zone = "+00:00";
 -- Base de datos: `inscripcionesinstitucion`
 --
 
+CREATE DATABASE IF NOT EXISTS inscripcionesinstitucion CHARACTER SET utf8mb4
+COLLATE utf8mb4_general_ci;
+USE inscripcionesinstitucion;
+SET NAMES utf8mb4;
+
+
+
+--
+-- Estructura de tabla para la tabla `roles`
+--
+
+CREATE TABLE `roles` (
+  `ID` int(11) PRIMARY KEY,
+  `NOMBRE` varchar(80) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO roles values 
+    (1,'Alumno'), (2, 'Docente'), (3,'Administrador');
+
+
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `comprobantes`
+-- Estructura de tabla para la tabla `usuarios`
 --
 
-CREATE TABLE `comprobantes` (
-  `ID_COMPROBANTE` int(11) NOT NULL,
-  `NOMBRE` varchar(50) NOT NULL,
-  `RUTA` varchar(200) NOT NULL,
-  `ID_INSCRIPCION_FK` int(11) NOT NULL
+CREATE TABLE `usuarios` (
+  `ID_USUARIO` int(11) AUTO_INCREMENT PRIMARY KEY NOT NULL,
+  `USUARIO` varchar(50) NOT NULL UNIQUE,
+  `PASSWORD_HASH` varchar(150) NOT NULL,
+  `TIPO_USUARIO` int(11) NOT NULL,
+   FOREIGN KEY (`TIPO_USUARIO`) REFERENCES roles(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Volcado de datos para la tabla `comprobantes`
+-- Volcado de datos para la tabla `usuarios`
 --
 
-INSERT INTO `comprobantes` (`ID_COMPROBANTE`, `NOMBRE`, `RUTA`, `ID_INSCRIPCION_FK`) VALUES
-(7, 'COMPROBANTE_1.pdf', 'uploads/comprobantes/COMPROBANTE_1.pdf', 1);
+SET @hash = '$2y$10$LEhZE48rvdHdIUO8Frwb2OVcYVXyBgLpEXO6FmcYeEckJhH8s2kea';
+INSERT INTO usuarios (ID_USUARIO,USUARIO,PASSWORD_HASH,TIPO_USUARIO)
+VALUES (101,'ana@gmail.com',@hash,1),
+(102,'leo@gmail.com',@hash,1),
+(103,'sol@gmail.com',@hash,1),
+(104,'luz@gmail.com',@hash,1),
+(105,'eva@gmail.com',@hash,1),
+(201,'admin1@gmail.com',@hash,3),
+(202,'admin2@gmail.com',@hash,3),
+(203,'docente@gmail.com',@hash,2);
 
--- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `documentos`
---
 
-CREATE TABLE `documentos` (
-  `ID_DOCUMENTO` int(11) NOT NULL,
-  `NOMBRE` varchar(80) NOT NULL,
-  `RUTA` varchar(200) NOT NULL,
-  `ID_INSCRIPCION_FK` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `documentos`
---
-
-INSERT INTO `documentos` (`ID_DOCUMENTO`, `NOMBRE`, `RUTA`, `ID_INSCRIPCION_FK`) VALUES
-(18, 'INSCRIPCION_1_Titulo.jpg', 'uploads/1/INSCRIPCION_1_Titulo.jpg', 1),
-(19, 'INSCRIPCION_1_DNI.jpg', 'uploads/1/INSCRIPCION_1_DNI.jpg', 1);
-
--- --------------------------------------------------------
 
 --
 -- Estructura de tabla para la tabla `inscripciones`
 --
 
 CREATE TABLE `inscripciones` (
-  `ID_INSCRIPCION` int(11) NOT NULL,
+  `ID_INSCRIPCION` int(11) PRIMARY KEY NOT NULL,
   `NOMBRES` varchar(80) NOT NULL,
   `APELLIDOS` varchar(80) NOT NULL,
   `DOMICILIO` varchar(80) NOT NULL,
@@ -79,129 +88,112 @@ CREATE TABLE `inscripciones` (
   `ID_USUARIO_FK` int(11) NOT NULL,
   `CREATED_AT` datetime NOT NULL,
   `UPDATED_AT` datetime DEFAULT NULL,
-  `ESTADO` int(11) NOT NULL DEFAULT 0
+  `ESTADO` int(11) NOT NULL DEFAULT 0,
+  `REVISION` varchar(10) NULL,
+  `VERSION_FILA` INT UNSIGNED NOT NULL DEFAULT 1,
+  `CORREGIDA` TINYINT NOT NULL DEFAULT 0 CHECK (CORREGIDA IN (0,1)),
+  INDEX ix_panel (ESTADO, REVISION, CREATED_AT),
+  INDEX ix_carrera (CARRERA),
+  FOREIGN KEY (ID_USUARIO_FK) REFERENCES USUARIOS(ID_USUARIO),
+  CHECK(
+    (`ESTADO`=0 AND `REVISION` IS NULL) OR 
+    (`ESTADO`=1 AND `REVISION` IS NOT NULL AND `REVISION` IN ('Pendiente', 'Observada', 'Aprobada', 'Rechazada'))
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `comprobantes`
+--
+
+CREATE TABLE `comprobantes` (
+  `ID_COMPROBANTE` int(11) PRIMARY KEY NOT NULL,
+  `NOMBRE` varchar(50) NOT NULL,
+  `RUTA` varchar(200) NOT NULL,
+  `ID_INSCRIPCION_FK` int(11) NOT NULL UNIQUE,
+  FOREIGN KEY (`ID_INSCRIPCION_FK`) REFERENCES inscripciones(ID_INSCRIPCION)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `documentos`
+--
+
+CREATE TABLE `documentos` (
+  `ID_DOCUMENTO` int(11) PRIMARY KEY NOT NULL,
+  `NOMBRE` varchar(80) NOT NULL,
+  `RUTA` varchar(200) NOT NULL,
+  `ID_INSCRIPCION_FK` int(11) NOT NULL,
+  `TIPO` ENUM('dni', 'titulo') NOT NULL,
+  UNIQUE (ID_INSCRIPCION_FK, TIPO), 
+  FOREIGN KEY (`ID_INSCRIPCION_FK`) REFERENCES INSCRIPCIONES(ID_INSCRIPCION)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+--
 
 --
 -- Volcado de datos para la tabla `inscripciones`
 --
 
-INSERT INTO `inscripciones` (`ID_INSCRIPCION`, `NOMBRES`, `APELLIDOS`, `DOMICILIO`, `DNI`, `FECHA_NAC`, `CARRERA`, `ID_USUARIO_FK`, `CREATED_AT`, `UPDATED_AT`, `ESTADO`) VALUES
-(1, 'Gustavo Ezequiel', 'Troncoso Planes', 'Moyano 469', '37909122', '1994-06-27 00:00:00', 'Desarrollo de Software', 1, '2025-11-13 23:42:41', '2025-11-13 23:42:34', 1),
-(4, 'Roberto ', 'Diaz', 'Aviador 940', '48390489', '1980-05-15 00:00:00', 'Desarrollo', 6, '2025-11-13 17:58:34', NULL, 1),
-(5, 'Gustavo', 'Troncoso Planes', 'Espora 1274', '37909122', '1994-06-27 00:00:00', 'Desarrollo de Software', 8, '2025-11-13 18:30:21', NULL, 1),
-(6, 'Gustavo Ezequiel', 'Troncoso Planes', 'Espora 1274', '37909122', '1994-06-27 00:00:00', 'Desarrollo de Software', 9, '2025-11-13 18:34:50', NULL, 1),
-(7, 'Gustavo', 'Troncoso Planes', 'Espora 1274', '37909122', '1994-06-27 00:00:00', 'Desarrollos', 10, '2025-11-13 19:02:01', '2025-11-13 18:46:13', 1);
+INSERT INTO inscripciones
+(ID_INSCRIPCION,NOMBRES,APELLIDOS,DOMICILIO,DNI,FECHA_NAC,
+CARRERA,ID_USUARIO_FK,CREATED_AT,ESTADO,REVISION)
+VALUES
+(301,'Ana','Rain','Obligado 403','3975949','2000-01-01',
+'Mantenimiento',101,'2026-12-12 12:00:00',1,'Pendiente'),
+(302,'Leo','Flores','Perito Moreno 945','39894039','2000-06-24',
+'Desarrollo de Software',102,'2026-12-10 19:30:00',1,'Pendiente'),
+(303,'Sol','Troncoso','Prefectura Naval 870','39948574','2000-03-08',
+'Mantenimiento',103,'2026-12-15 14:00:00',1,'Pendiente'),
+(304,'Luz','Rejas','Aeroposta Argentina 545','40564738','2000-09-10',
+'Desarrollo de Software',104,'2026-12-16 14:00:00',1,'Pendiente');
 
--- --------------------------------------------------------
+
+
 
 --
--- Estructura de tabla para la tabla `usuarios`
+-- Estructura de tabla para la tabla `Historial`
 --
 
-CREATE TABLE `usuarios` (
-  `ID_USUARIO` int(11) NOT NULL,
-  `USUARIO` varchar(50) NOT NULL,
-  `PASSWORD_HASH` varchar(150) NOT NULL,
-  `TIPO_USUARIO` int(11) NOT NULL
+CREATE TABLE `historial` (
+  `ID_HISTORIAL` int(11) AUTO_INCREMENT PRIMARY KEY,
+  `INSCRIPCION_FK` INT NOT NULL,
+  `ANTERIOR` VARCHAR(10) NOT NULL,
+  `NUEVO` VARCHAR(10) NOT NULL,
+  `FECHA` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ADMIN` INT NOT NULL,
+  `MOTIVO` VARCHAR(500) NOT NULL DEFAULT '',
+  INDEX (INSCRIPCION_FK, FECHA, ID_HISTORIAL),
+  FOREIGN KEY (`INSCRIPCION_FK`) REFERENCES INSCRIPCIONES(ID_INSCRIPCION),
+  FOREIGN KEY (`ADMIN`) REFERENCES USUARIOS(ID_USUARIO)
+  
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `usuarios`
+
+
+-- Estructura de tabla para la tabla `notificaciones`
 --
 
-INSERT INTO `usuarios` (`ID_USUARIO`, `USUARIO`, `PASSWORD_HASH`, `TIPO_USUARIO`) VALUES
-(1, 'gus@gmail.com', '$2y$10$lovYyhL52GUhA9GGvhgKv.2vshtVCBsDb4AtbOxj4TcXnonKPplym', 1),
-(2, 'gus2@gmail.com', '$2y$10$aMrSPh5nWhlctROaiF6agO75urEhHTViDHqzHsqSP91Z3PLTtigS.', 2),
-(3, 'ro@gmail.com', '$2y$10$ymIYSNWwkaiP8i2NUNW41eayYoI1ds17kB7sMpjB98Yh6T9RYaQtG', 3),
-(4, 'rober@gmail.com', '$2y$10$oF8k6j7ELBQoqSmnTLYvUuRhdwAf.Cv/dWpJ90lqmGO37UW5hhdNu', 3),
-(5, 'nuevo2@gmail.com', '$2y$10$B0DS7CnFG.Gef6ZK042OYOnZH1legWPs2jnE1ioknRkvHHpP9Z.e2', 1),
-(6, 'nuevo3@gmail.com', '$2y$10$WjGDBg.5ZnO6Jyd9Ft2axeHKFNuv7jmvNSPHzw4l5COUnpaz0Geju', 1),
-(8, 'nuevo4@gmail.com', '$2y$10$UZ/iDbv8HhzSFhzvYtvBkOcDauCYfsyHUAlZflBKAOim6Ur1gkOgy', 1),
-(9, 'gustron@gmail.com', '$2y$10$tDkRYMm4eNZ3PWm3Mq6BxuFAWCg2.VPUfXtpQwdZIweaAeT6N13DC', 1),
-(10, 'gusgus@gmail.com', '$2y$10$vcYvTXS.qHBLRtptT6qBuO4OLtUl0Wkcs.t5wC.biujb9yjICp3hu', 1);
+CREATE TABLE `notificaciones` (
+  `ID` INT AUTO_INCREMENT PRIMARY KEY,
+  `USUARIO` INT NOT NULL,
+  `INSCRIPCION` INT NOT NULL,
+  `FECHA` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `MENSAJE` VARCHAR(600) NOT NULL,
+  `ESTADO` VARCHAR(10) NOT NULL,
+  `LEIDA` TINYINT NOT NULL DEFAULT 0 CHECK (LEIDA IN (0,1)),
+  INDEX (`USUARIO`, `FECHA`, `ID`),
+  FOREIGN KEY (`USUARIO`) REFERENCES usuarios(`ID_USUARIO`),
+  FOREIGN KEY (`INSCRIPCION`) REFERENCES inscripciones(`ID_INSCRIPCION`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Índices para tablas volcadas
---
 
---
--- Indices de la tabla `comprobantes`
---
-ALTER TABLE `comprobantes`
-  ADD PRIMARY KEY (`ID_COMPROBANTE`),
-  ADD KEY `ID_INSCRIPCION_FK` (`ID_INSCRIPCION_FK`) USING BTREE;
 
---
--- Indices de la tabla `documentos`
---
-ALTER TABLE `documentos`
-  ADD PRIMARY KEY (`ID_DOCUMENTO`),
-  ADD KEY `ID_INSCRIPCION_FK` (`ID_INSCRIPCION_FK`) USING BTREE;
-
---
--- Indices de la tabla `inscripciones`
---
-ALTER TABLE `inscripciones`
-  ADD PRIMARY KEY (`ID_INSCRIPCION`),
-  ADD UNIQUE KEY `ID_USUARIO_FK_1` (`ID_USUARIO_FK`);
-
---
--- Indices de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  ADD PRIMARY KEY (`ID_USUARIO`);
-
---
--- AUTO_INCREMENT de las tablas volcadas
---
-
---
--- AUTO_INCREMENT de la tabla `comprobantes`
---
-ALTER TABLE `comprobantes`
-  MODIFY `ID_COMPROBANTE` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
-
---
--- AUTO_INCREMENT de la tabla `documentos`
---
-ALTER TABLE `documentos`
-  MODIFY `ID_DOCUMENTO` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
-
---
--- AUTO_INCREMENT de la tabla `inscripciones`
---
-ALTER TABLE `inscripciones`
-  MODIFY `ID_INSCRIPCION` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
-
---
--- AUTO_INCREMENT de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  MODIFY `ID_USUARIO` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
-
---
--- Restricciones para tablas volcadas
---
-
---
--- Filtros para la tabla `comprobantes`
---
-ALTER TABLE `comprobantes`
-  ADD CONSTRAINT `comprobantes_ibfk_1` FOREIGN KEY (`ID_INSCRIPCION_FK`) REFERENCES `inscripciones` (`ID_INSCRIPCION`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `documentos`
---
-ALTER TABLE `documentos`
-  ADD CONSTRAINT `documentos_ibfk_1` FOREIGN KEY (`ID_INSCRIPCION_FK`) REFERENCES `inscripciones` (`ID_INSCRIPCION`) ON DELETE CASCADE ON UPDATE CASCADE;
-
---
--- Filtros para la tabla `inscripciones`
---
-ALTER TABLE `inscripciones`
-  ADD CONSTRAINT `inscripciones_ibfk_1` FOREIGN KEY (`ID_USUARIO_FK`) REFERENCES `usuarios` (`ID_USUARIO`) ON DELETE CASCADE ON UPDATE CASCADE;
-COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
