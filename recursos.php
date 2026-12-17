@@ -12,6 +12,7 @@ require_once __DIR__.'/conexionbd/panel.php';
 
 define('ESTADOS', ['Pendiente', 'Observada', 'Aprobada', 'Rechazada']);
 define('CARRERAS', ['Desarrollo de Software', 'Diseñador Grafico', 'Administracion de empresas', 'Mantenimiento']);
+define('PRIVADO', __DIR__.'/uploads/');
 define('SERVIDOR', 'localhost');
 define('USUARIO', 'root');
 define('PASS', '');
