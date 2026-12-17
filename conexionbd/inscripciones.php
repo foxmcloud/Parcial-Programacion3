@@ -4,7 +4,6 @@ class Inscripciones {
     private $documentos;
     private $comprobantes;
 
-
     function __construct($basedatos, $documentos, $comprobantes) {
         $this->base = $basedatos;
         $this->documentos = $documentos;
@@ -25,7 +24,7 @@ class Inscripciones {
     public function obtenerInscripcionPorId($idInscripcion){
 
         $sql = "SELECT i.*, u.USUARIO FROM inscripciones i
-                INNER JOIN usuario u
+                INNER JOIN usuarios u
                 ON u.ID_USUARIO = i.ID_USUARIO_FK
                 WHERE i.ESTADO = 1
                 AND i.ID_INSCRIPCION = ?";
@@ -36,7 +35,7 @@ class Inscripciones {
         );
 
         if (!$inscripcion) {
-            throw new Problema( "Inscripcion no encontrada", 404);
+            throw new Problema( "Inscripción no encontrada", 404);
         }
 
         return $inscripcion;
@@ -51,7 +50,7 @@ class Inscripciones {
         $carrera = texto($datos['carrera'] ?? '', 80);
 
         if(!preg_match('/^[0-9]{7,8}$/D', $dni)){
-            throw new Problema("El DNI debe tener entre 7 y 8 numeros", 422);
+            throw new Problema("El DNI debe tener entre 7 y 8 números", 422);
         }
 
         if (!fechaValida($fechaNacimiento)){
@@ -63,13 +62,12 @@ class Inscripciones {
         }
 
         if (!in_array($carrera, CARRERAS, true)) {
-            throw new Problema("La carrera seleccionada no es valida", 422);
+            throw new Problema("La carrera seleccionada no es válida", 422);
         }
 
         return [$nombres, $apellidos, $domicilio, $dni, $fechaNacimiento, $carrera];
 
     }
-
 
     private function procesarArchivosInscripcion(callable $accion){
 
@@ -83,8 +81,11 @@ class Inscripciones {
                                         $accion($archivosNuevos,$archivosAnteriores);
                                     });
         } catch (Throwable $error) {
-            Documentos::limpiar($archivosAnteriores);
+            // MySQL revierte los registros, pero los archivos se retiran aparte.
+            Documentos::limpiar($archivosNuevos);
+            throw $error;
         }
+        Documentos::limpiar($archivosAnteriores);
 
     }
 
@@ -93,10 +94,10 @@ class Inscripciones {
 
         $this->procesarArchivosInscripcion(function (&$archivosNuevos, &$archivosAnteriores) use
                                                     ($idUsuario, $datosValidados, $archivos) {
-            
+
             $inscripcion = $this->obtenerInscripcionPorUsuario($idUsuario);
             if($inscripcion){
-                throw new Problema("El usuario ya posee obtenerRegistro inscripcion", 409);
+                throw new Problema("El usuario ya posee una inscripción", 409);
             }
 
             $sql = "INSERT INTO inscripciones (NOMBRES,APELLIDOS,DOMICILIO,DNI,FECHA_NAC,CARRERA,ID_USUARIO_FK,CREATED_AT)
@@ -107,9 +108,9 @@ class Inscripciones {
                 [$idUsuario]
             );
 
-            $this->base->escribir($sql, $parametros);
+            $this->base->ejecutarModificacion($sql, $parametros);
 
-            $idInscripcion = $this->base->id();
+            $idInscripcion = $this->base->obtenerUltimoId();
 
             $this->documentos->guardar($idInscripcion, $archivos, $archivosNuevos, $archivosAnteriores);
 
@@ -118,11 +119,11 @@ class Inscripciones {
 
     private function verificarVersionInscripcion($inscripcion, $version){
         if(!$inscripcion) {
-            throw new Problema("No existe la inscripcion", 404);
+            throw new Problema("No existe la inscripción", 404);
         }
 
         if ((int)$inscripcion['VERSION_FILA'] !== $version){
-            throw new Problema( "La inscripcion fue modificada, actualice la pagina", 409);
+            throw new Problema( "La inscripción fue modificada, actualizá la página", 409);
         }
     }
 
@@ -132,14 +133,14 @@ class Inscripciones {
 
         $this->procesarArchivosInscripcion(function (&$archivosNuevos, &$archivosAnteriores) use ($idUsuario, $datosValidados, $version, $archivos){
             //Obtiene y bloquea temporalmente la inscripcion.
-            $inscripcion = $this->obtenerInscripcionPorId($idUsuario, true);
+            $inscripcion = $this->obtenerInscripcionPorUsuario($idUsuario, true);
             //comprueba que se este utilizando la ultima version
             $this->verificarVersionInscripcion($inscripcion,$version);
 
-            $observada = $inscripcion['Revision'] === 'Observada';
+            $observada = $inscripcion['REVISION'] === 'Observada';
 
-            if ((int)$inscripcion['ESTADO' === 1 && !$observada]){
-                throw new Problema("No se permite modificar esta inscripcion", 403);
+            if ((int)$inscripcion['ESTADO'] === 1 && !$observada){
+                throw new Problema("No se permite modificar esta inscripción", 403);
             }
 
             $idInscripcion = $inscripcion['ID_INSCRIPCION'];
@@ -150,13 +151,13 @@ class Inscripciones {
                 $corregida = 1;
             }
 
-            $sql = "UPDATE inscripciones SET NOMBRES = ?, APELLIDOS = ?, DOMICILIO = ?
-                    DNI = ?, FECHA_NAC = ?, CARRERA = ?, CORREGIDA = ?, UPDATE_AT = NOW(),
+            $sql = "UPDATE inscripciones SET NOMBRES = ?, APELLIDOS = ?, DOMICILIO = ?,
+                    DNI = ?, FECHA_NAC = ?, CARRERA = ?, CORREGIDA = ?, UPDATED_AT = NOW(),
                      VERSION_FILA = VERSION_FILA + 1 WHERE ID_INSCRIPCION = ? AND ID_USUARIO_FK = ? ";
-                     
+
             $parametros = array_merge($datosValidados, [$corregida, $idInscripcion, $idUsuario]);
 
-            $this->base->escribir($sql,$parametros);
+            $this->base->ejecutarModificacion($sql,$parametros);
 
             $this->documentos->guardar($idInscripcion, $archivos, $archivosNuevos, $archivosAnteriores);
 
@@ -167,17 +168,17 @@ class Inscripciones {
         $this->procesarArchivosInscripcion(function(&$archivosNuevos, &$archivosAnteriores) use ($idUsuario, $version){
             $inscripcion = $this->obtenerInscripcionPorUsuario($idUsuario, true);
             $this->verificarVersionInscripcion($inscripcion, $version);
-        
+
             if ( (int)$inscripcion['ESTADO'] !== 0){
-                throw new Problema("La inscripcion ya fue confirmada", 409);
+                throw new Problema("La inscripción ya fue confirmada", 409);
             }
 
             $idInscripcion = $inscripcion['ID_INSCRIPCION'];
 
-            $sql = "UPDATE inscripciones SET ESTADO = 1, REVISION = 'Pendiente', UPDATED_AT = NOW(),
+            $sql = "UPDATE inscripciones SET ESTADO = 1, REVISION = 'Pendiente', PRESENTADA_AT = NOW(), UPDATED_AT = NOW(),
                     VERSION_FILA = VERSION_FILA + 1 WHERE ID_INSCRIPCION = ? AND ID_USUARIO_FK = ?";
 
-            $this->base->escribir($sql, [$idInscripcion, $idUsuario]);
+            $this->base->ejecutarModificacion($sql, [$idInscripcion, $idUsuario]);
 
             $inscripcionActualizada = $this->obtenerInscripcionPorUsuario($idUsuario);
 
@@ -194,7 +195,7 @@ class Inscripciones {
     }
 
     public function obtenerComprobanteInscripcion($idInscripcion){
-        $sql = "SELECT ID_COMRPOBANTE FROM comprobantes WHERE ID_INSCRIPCION_FK = ? 
+        $sql = "SELECT ID_COMPROBANTE FROM comprobantes WHERE ID_INSCRIPCION_FK = ?
                 ORDER BY ID_COMPROBANTE DESC LIMIT 1";
 
         return $this->base->obtenerRegistro($sql, [$idInscripcion]);
@@ -205,8 +206,8 @@ class Inscripciones {
 
         switch ($estadoActual){
             case 'Pendiente' : return ['Observada', 'Aprobada', 'Rechazada'];
-            
-            case 'Observada' : 
+
+            case 'Observada' :
                 //Comprueba si el alumno realizo la correccion
                 if((int)$inscripcion['CORREGIDA'] === 1) {
                     return ['Pendiente', 'Rechazada'];
@@ -226,7 +227,7 @@ class Inscripciones {
         $estadosDisponibles = $this->obtenerEstadosDisponiblesInscripcion($inscripcion);
 
         if (!in_array($nuevoEstado, $estadosDisponibles, true)){
-            throw new Problema("El cambio de estado no esta permitido", 422);
+            throw new Problema("El cambio de estado no está permitido", 422);
         }
 
         if ($nuevoEstado === 'Observada' || $nuevoEstado === 'Rechazada'){
@@ -237,7 +238,7 @@ class Inscripciones {
 
         if ($nuevoEstado === "Aprobada") {
             $datos = array_change_key_case($inscripcion, CASE_LOWER);
-            $datos['fecha_nac'] == substr($datos['fecha_nac'], 0 , 10);
+            $datos['fecha_nac'] = substr($datos['fecha_nac'], 0 , 10);
             $this->validarDatosInscripcion($datos);
             $this->documentos->exigirCompletos($inscripcion['ID_INSCRIPCION']);
         }
@@ -254,15 +255,15 @@ class Inscripciones {
                 //Actualiza el estado de la inscripcion
 
                 $sql = "UPDATE inscripciones  SET REVISION = ?, CORREGIDA = 0, VERSION_FILA = VERSION_FILA + 1,
-                        UPDATED_AT = NOW(), WHERE ID_INSCRIPCION = ? AND VERSION_FILA = ? AND ESTADO = 1";
+                        UPDATED_AT = NOW() WHERE ID_INSCRIPCION = ? AND VERSION_FILA = ? AND ESTADO = 1";
 
                 $parametros = [$nuevoEstado,$idInscripcion, $version];
 
-                $obtenerRegistrosAfectadas = $this->base->escribir($sql,$parametros);
+                $filasAfectadas = $this->base->ejecutarModificacion($sql,$parametros);
 
-                //Evita sobreescibir camio de otro administrador
-                if ($obtenerRegistrosAfectadas !== 1){
-                    throw new Problema("Otro administrador modifico la inscripcion", 409);
+                //Evita sobrescribir el cambio de otro administrador
+                if ($filasAfectadas !== 1){
+                    throw new Problema("La inscripción cambió. Actualizá el detalle antes de guardar.", 409);
                 }
 
                 //Registra el cambio en el historial
@@ -272,24 +273,20 @@ class Inscripciones {
 
                 $parametros = [$idInscripcion, $estadoAnterior, $nuevoEstado, $idAdministrador, $motivo];
 
-                $this->base->escribir($sql, $parametros);
+                $this->base->ejecutarModificacion($sql, $parametros);
 
-                //Genera obtenerRegistro notificacion para el alumno.
+                //Genera una notificación para el alumno.
 
                 $idUsuario = $inscripcion['ID_USUARIO_FK'];
 
-                $mensaje = "Inscripcion ".$idInscripcion. ". Estado ". $nuevoEstado . ". " . $motivo;
+                $mensaje = "Inscripción ".$idInscripcion. ". Estado ". $nuevoEstado . ". " . $motivo;
 
                 $sql = "INSERT INTO notificaciones (usuario, inscripcion,mensaje,estado) VALUES (?,?,?,?)";
 
                 $parametros = [$idUsuario, $idInscripcion, $mensaje, $nuevoEstado];
 
-                $this->base->escribir($sql, $parametros);
+                $this->base->ejecutarModificacion($sql, $parametros);
             });
         }
 
-
     }
-
-
-?>

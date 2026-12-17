@@ -1,0 +1,7 @@
+/uploads/*
+!/uploads/.htaccess
+/config.local.php
+/.env
+.DS_Store
+*.log
+/router.php
