@@ -4,7 +4,7 @@
 
 El proyecto continúa el sistema del segundo parcial. El alumno puede crear su cuenta, guardar un borrador, enviar la inscripción y descargar la constancia. Administración revisa los datos y adjuntos, pide correcciones y consulta el historial, los gráficos y los reportes. Cada decisión genera un aviso para el alumno.
 
-[Informe técnico](docs/Informe-tecnico.pdf) · [Video con explicaciones en pantalla](docs/Presentacion.mp4) · [Reporte de ejemplo](docs/Reporte-ejemplo.pdf) · [Capturas y pruebas](docs/evidencias/)
+[Informe técnico](docs/Informe-tecnico.pdf) · [Reporte de ejemplo](docs/Reporte-ejemplo.pdf) · [Capturas y pruebas](docs/evidencias/)
 
 ![Listado de solicitudes en el panel administrativo](docs/evidencias/03-listado.png)
 
@@ -60,7 +60,7 @@ Los archivos `.htaccess` protegen los adjuntos, el SQL y las carpetas internas. 
 | `recursos.php` y `validar_sesion.php` | Conexión compartida, sesión de 30 minutos, permisos, CSRF y validaciones |
 | `conexionbd/` | CRUD, usuarios, inscripciones, documentos, comprobantes, panel y avisos |
 | `uploads/` | Adjuntos y constancias por usuario. Las descargas pasan por `archivo.php` |
-| `docs/` | Informe, capturas, [comprobante](docs/Comprobante-ejemplo.pdf), reporte y video de 2 min 04 s |
+| `docs/` | Informe, capturas, [comprobante](docs/Comprobante-ejemplo.pdf) y reporte |
 
 ## Pruebas
 
