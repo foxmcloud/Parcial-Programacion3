@@ -36,11 +36,11 @@ class Basededatos {
         }
     }
 
-    public function filas($sql, $parametros = []){
+    public function ObtenerRegistros($sql, $parametros = []){
         return $this->ejecutarQuery($sql, $parametros);
     }
 
-    public function una($sql, $parametros = []){
+    public function ObtenerRegistro($sql, $parametros = []){
         $resultado = $this->ejecutarQuery($sql, $parametros);
         return $resultado[0] ?? null;
     }
@@ -53,7 +53,7 @@ class Basededatos {
         return $this->conexion->insert_id;
     }
 
-    public function transaccion(callable $trabajo){
+    public function ejecutarTransaccion(callable $trabajo){
 
         $this->conexion->begin_transaction();
 

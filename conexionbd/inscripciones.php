@@ -19,7 +19,7 @@ class Inscripciones {
             $sql .= ' FOR UPDATE';
         }
 
-        return $this->base->una($sql, [$idUsuario]);
+        return $this->base->obtenerRegistro($sql, [$idUsuario]);
     }
 
     public function obtenerInscripcionPorId($idInscripcion){
@@ -30,7 +30,7 @@ class Inscripciones {
                 WHERE i.ESTADO = 1
                 AND i.ID_INSCRIPCION = ?";
 
-        $inscripcion = $this->base->una(
+        $inscripcion = $this->base->obtenerRegistro(
             $sql,
             [$idInscripcion]
         );
@@ -78,7 +78,7 @@ class Inscripciones {
         $archivosAnteriores = [];
 
         try {
-            $this->base->transaccion(function () use ($accion,&$archivosNuevos,&$archivosAnteriores)
+            $this->base->ejecutarTransaccion(function () use ($accion,&$archivosNuevos,&$archivosAnteriores)
                                     {
                                         $accion($archivosNuevos,$archivosAnteriores);
                                     });
@@ -96,7 +96,7 @@ class Inscripciones {
             
             $inscripcion = $this->obtenerInscripcionPorUsuario($idUsuario);
             if($inscripcion){
-                throw new Problema("El usuario ya posee una inscripcion", 409);
+                throw new Problema("El usuario ya posee obtenerRegistro inscripcion", 409);
             }
 
             $sql = "INSERT INTO inscripciones (NOMBRES,APELLIDOS,DOMICILIO,DNI,FECHA_NAC,CARRERA,ID_USUARIO_FK,CREATED_AT)
@@ -190,14 +190,14 @@ class Inscripciones {
         $sql = "SELECT h.*, u.USUARIO FROM historial h INNER JOIN usuarios u ON u.ID_USUARIO = h.admin
                 WHERE h.inscripcion = ? ORDER BY h.fecha ASC, h.id ASC";
 
-        return $this->base->filas($sql, [$idInscripcion]);
+        return $this->base->obtenerRegistros($sql, [$idInscripcion]);
     }
 
     public function obtenerComprobanteInscripcion($idInscripcion){
         $sql = "SELECT ID_COMRPOBANTE FROM comprobantes WHERE ID_INSCRIPCION_FK = ? 
                 ORDER BY ID_COMPROBANTE DESC LIMIT 1";
 
-        return $this->base->una($sql, [$idInscripcion]);
+        return $this->base->obtenerRegistro($sql, [$idInscripcion]);
     }
 
     public function obtenerEstadosDisponiblesInscripcion($inscripcion){
@@ -245,7 +245,7 @@ class Inscripciones {
     }
 
     public function cambiarEstadoInscripcion($idInscripcion, $version, $nuevoEstado, $motivo, $idAdministrador){
-        $this->base->transaccion(function () use ($idInscripcion, $version, $nuevoEstado, $motivo, $idAdministrador){
+        $this->base->ejecutarTransaccion(function () use ($idInscripcion, $version, $nuevoEstado, $motivo, $idAdministrador){
                 $inscripcion = $this->obtenerInscripcionPorId($idInscripcion);
                 $this->verificarVersionInscripcion($inscripcion, $version);
                 $this->validarCambioEstadoInscripcion($inscripcion,$nuevoEstado,$motivo);
@@ -258,10 +258,10 @@ class Inscripciones {
 
                 $parametros = [$nuevoEstado,$idInscripcion, $version];
 
-                $filasAfectadas = $this->base->escribir($sql,$parametros);
+                $obtenerRegistrosAfectadas = $this->base->escribir($sql,$parametros);
 
                 //Evita sobreescibir camio de otro administrador
-                if ($filasAfectadas !== 1){
+                if ($obtenerRegistrosAfectadas !== 1){
                     throw new Problema("Otro administrador modifico la inscripcion", 409);
                 }
 
@@ -274,7 +274,7 @@ class Inscripciones {
 
                 $this->base->escribir($sql, $parametros);
 
-                //Genera una notificacion para el alumno.
+                //Genera obtenerRegistro notificacion para el alumno.
 
                 $idUsuario = $inscripcion['ID_USUARIO_FK'];
 

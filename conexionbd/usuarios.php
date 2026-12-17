@@ -7,7 +7,7 @@ class Usuarios {
     }
 
     public function buscar($email){
-        return $this->base->una(
+        return $this->base->obtenerRegistro(
             'SELECT ID_USUARIO, PASSWORD_HASH, TIPO_USUARIO FROM usuarios WHERE USUARIO=?', [$email]); 
     }
 

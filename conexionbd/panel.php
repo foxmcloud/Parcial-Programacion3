@@ -6,7 +6,7 @@ class Panel {
     }
 
     public function carreras(): array {
-        return array_column($this->base->filas(
+        return array_column($this->base->obtenerRegistros(
             'SELECT DISTINCT CARRERA FROM INSCRIPCIONES 
             WHERE ESTADO=1 ORDER BY CARRERA'), 'CARRERA');
     }
@@ -59,44 +59,44 @@ class Panel {
 
     public function listado($f, int $pagina): array {
         [$desde,$p] = $this->donde($f);
-        $total = (int)$this->base->una(
+        $total = (int)$this->base->obtenerRegistro(
             'SELECT COUNT(*) AS n'.$desde,$p)['n'];
 
         $limite = 2;
         $paginas = max(1,(int)ceil($total/$limite));
         $pagina = min($pagina,$paginas);
         $salto = ($pagina-1)*$limite;
-        $filas = $this->base->filas(
+        $obtenerRegistros = $this->base->obtenerRegistros(
             'SELECT i.ID_INSCRIPCION, i.NOMBRES, i.APELLIDOS, i.DNI,
                     i.CARRERA, i.REVISION,i.CORREGIDA,i.CREATED_AT'.$desde.
                     ' ORDER BY i.CREATED_AT DESC, i.ID_INSCRIPCION DESC LIMIT ? OFFSET ?', array_merge($p, [$limite, $salto]));           
-        return compact('total', 'pagina', 'paginas', 'filas');
+        return compact('total', 'pagina', 'paginas', 'obtenerRegistros');
     }
 
     public function resumen($f): array {
         [$desde,$p] = $this->donde($f);
-        return $this->base->transaccion( function () use ($desde,$p){
-            $r = $this->base->una(
+        return $this->base->ejecutarTransaccion( function () use ($desde,$p){
+            $r = $this->base->obtenerRegistro(
                 "SELECT COUNT(*) n,
                 COUNT(CASE WHEN i.REVISION='Aprobada' THEN 1 END) a".$desde, $p);
             $total = (int)$r['n'];
             $porcentaje = $total ? round(100*$r['a']/$total,2) : 0;
 
             $estados = array_fill_keys(ESTADOS, 0);
-            $filas = $this->base->filas(
+            $obtenerRegistros = $this->base->obtenerRegistros(
                 'SELECT i.REVISION k, COUNT(*) n'.$desde.
                 ' GROUP BY i.REVISION', $p);
-            foreach ($filas as $x) $estados[$x['k']] = (int)$x['n'];
+            foreach ($obtenerRegistros as $x) $estados[$x['k']] = (int)$x['n'];
             
             $carreras = [];
-            foreach ($this->base->filas(
+            foreach ($this->base->obtenerRegistros(
                 'SELECT i.CARRERA k, COUNT(*) n'.$desde.
                 ' GROUP BY i.CARRERA ORDER BY k', $p) as $x) {
                     $carreras [$x['k']] = (int)$x['n'];
                 }
 
             $meses = [];
-            foreach($this->base->filas(
+            foreach($this->base->obtenerRegistros(
                 "SELECT DATE_FORMAT(i.CREATED_AT, '%Y-%m') k, COUNT(*) n".
                 $desde.' GROUP BY k ORDER BY k', $p) as $x){
                     $meses[$x['k']] = (int) $x['n'];

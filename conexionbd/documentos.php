@@ -49,7 +49,7 @@ class Documentos {
     }
 
     public function listar($id): array {
-        return $this->base->filas(
+        return $this->base->obtenerRegistros(
             'SELECT * FROM documentos WHERE ID_INSCRIPCION_FK=?, [$id]'
         );
     }
@@ -60,7 +60,7 @@ class Documentos {
             if ($ruta === null) continue;
             $nuevos[] = $ruta;
 
-            $previo = $this->base->una(
+            $previo = $this->base->obtenerRegistro(
                 'SELECT RUTA FROM documentos 
                 WHERE ID_INSCRIPCION_FK=? AND TIPO=?', [$id,$tipo]);
             if ($previo) $viejos[] = $previo['Ruta'];
