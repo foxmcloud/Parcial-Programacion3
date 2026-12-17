@@ -66,6 +66,9 @@ class Comprobantes {
         $pdf->Ln(8);
         $pdf->SetFont('Helvetica','',11);
         $pdf->MultiCell(0,7,latin('La inscripción queda pendiente de revisión. Esta constancia acredita la presentación. Consultá el estado y los avisos desde el portal.'));
+        if (!is_writable(PRIVADO)) {
+            throw new Problema('Apache necesita permiso de escritura en uploads para el comprobante.', 500);
+        }
         $ruta = bin2hex(random_bytes(16)).'.pdf';
         $nuevos[] = $ruta;
         $pdf->Output('F', PRIVADO.$ruta);

@@ -1,0 +1,16 @@
+# Apache 2.4 sobre XAMPP. Las rutas se resuelven desde la carpeta del parcial.
+DirectoryIndex index.php
+Options -Indexes
+<FilesMatch "(?i)^(\..*|.*\.(sql|ini|log|bak|md)|config(\.local)?\.php|recursos\.php|validar_sesion\.php)$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "(^|/)\." - [F,L]
+</IfModule>
+<IfModule php_module>
+    php_value upload_max_filesize 5M
+    php_value post_max_size 12M
+    php_flag display_errors Off
+    php_flag log_errors On
+</IfModule>

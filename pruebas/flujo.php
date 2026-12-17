@@ -6,7 +6,10 @@ require __DIR__.'/../recursos.php';
 session_write_close();
 restore_exception_handler();
 ini_set('display_errors','stderr');
-$url = 'http://127.0.0.1:'.(int)($argv[2] ?? 8080).'/';
+// Usar la misma carpeta que se abrió en localhost. Solo se admite una URL local.
+$url = rtrim($argv[2] ?? 'http://localhost/'.rawurlencode(basename(dirname(__DIR__))), '/').'/';
+if (!in_array(parse_url($url, PHP_URL_HOST), ['localhost','127.0.0.1'], true) ||
+    parse_url($url, PHP_URL_SCHEME) !== 'http') exit("Usá la dirección local de Apache.\n");
 
 function verificar($condicion,$mensaje) {
     if (!$condicion) throw new RuntimeException($mensaje);

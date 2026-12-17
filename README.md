@@ -8,20 +8,15 @@ El proyecto continúa el sistema del segundo parcial. El alumno puede crear su c
 
 ![Listado de solicitudes en el panel administrativo](docs/evidencias/03-listado.png)
 
-## Arranque en Mac
+## Cómo abrir el proyecto en XAMPP
 
-1. Descomprimí el ZIP en una carpeta nueva, por ejemplo en Documentos. Conservá la estructura. Dejá el proyecto fuera de htdocs porque solo se debe servir la carpeta `public`.
-2. Encendé MySQL o MariaDB. En XAMPP alcanza con iniciar MySQL Database. El servidor web lo inicia el comando del paso 4.
-3. La conexión local usa `127.0.0.1`, puerto `3306`, usuario `root` y clave vacía. Si tu conexión es distinta, duplicá `config.ejemplo.php` como `config.local.php` y cambiá solo esos valores. Para MAMP verificá el puerto de MySQL en sus preferencias. No compartas ese archivo.
-4. Abrí Terminal en la carpeta que contiene este README. En Finder podés hacer clic derecho sobre la carpeta y elegir **Nueva terminal en la carpeta**. Ejecutá
+1. Descomprimí el ZIP y cambiá el nombre de la carpeta a `Parcial-Programacion3`. Copiá la carpeta completa en `htdocs`, incluidos los archivos ocultos `.htaccess`. En Mac podés ir a `/Applications/XAMPP/xamppfiles/htdocs/` desde Finder con **Mayús + Cmd + G**. Tiene que quedar `htdocs/Parcial-Programacion3/index.php`. Si ya tenés una copia del parcial, guardala aparte.
+2. Verificá que Apache pueda escribir en `uploads` y sus subcarpetas. En Mac, seleccioná `uploads` en Finder, abrí **Obtener información → Compartir y permisos** y asigná **Leer y escribir** al usuario de Apache (en XAMPP suele ser `daemon`). Aplicá el permiso a los ítems incluidos.
+3. Abrí el administrador de XAMPP e iniciá **Apache Web Server** y **MySQL Database**.
+4. La primera vez, entrá a [phpMyAdmin](http://localhost/phpmyadmin/). En la pantalla inicial elegí **Importar**, seleccioná `inscripcionesinstitucion.sql` de la carpeta del proyecto y confirmá. El archivo crea la base **cent35_final**, las tablas y las cuentas de prueba. Si ya importaste la versión anterior de esta entrega y tenés `cent35_final` con sus tablas, conservá esa base y los archivos que hayas agregado a `uploads`. La base del parcial queda intacta.
+5. Entrá en **[http://localhost/Parcial-Programacion3/](http://localhost/Parcial-Programacion3/)**. Para ver el listado usá `admin1@example.test` y la clave `ClaseP3_26`.
 
-```bash
-bash iniciar.sh
-```
-
-5. Abrí **http://127.0.0.1:8080/** y dejá la terminal abierta. Para detener el servidor usá Control + C. Para volver a abrirlo ejecutá el mismo comando. Si el puerto está ocupado usá `PORT=8081 bash iniciar.sh` y abrí el puerto 8081.
-
-El primer arranque importa `cent35_final.sql` en la base independiente **cent35_final**. No requiere importar el SQL del parcial. El instalador conserva las tablas existentes y no migra ni borra la base anterior. Se necesitan permisos locales de creación de base y tablas, lectura y escritura. Para una importación manual usá la opción Importar de phpMyAdmin en una base nueva con ese nombre y luego ejecutá el arranque normal. No importes el SQL dos veces.
+Para volver a usarlo alcanza con iniciar Apache y MySQL y abrir el enlace del paso 5. El nombre de la carpeta y el de la dirección deben coincidir.
 
 ## Cuentas de demostración
 
@@ -48,40 +43,27 @@ El registro público crea alumnos. El rol docente se conserva del parcial y no t
 - Para probar concurrencia, abrí la ficha de Leo con los dos administradores en sesiones distintas antes de cambiarla. Guardá desde una y después desde la otra. La segunda recibe un aviso y debe actualizar el detalle.
 - En **Estadísticas**, elegí el período, aplicá los filtros y descargá el reporte. El estado, la carrera y la búsqueda también aplican al PDF. La base inicial tiene 16 presentadas y 7 aprobadas entre junio y noviembre de 2026. Las capturas incluyen dos altas adicionales hechas durante las pruebas.
 
-## Requisitos y ejecución manual
+## Configuración local
 
-- PHP 8.2 o posterior con mysqli, mysqlnd, mbstring, fileinfo, iconv y zlib. El ensayo automatizado también usa cURL. Probado con PHP 8.2.36 y MariaDB 10.11. Para MySQL usá 8.0.16 o posterior con InnoDB.
-- Navegador moderno con JavaScript y permisos de escritura en `uploads/` para el proceso PHP. PDF, JPG y PNG de hasta 5 MB por archivo.
-- FPDF 1.86, Chart.js 4.4.9 y la tipografía Manrope están incluidas con sus licencias. No hace falta instalar paquetes de Node o Composer ni conectarse a un CDN.
+La conexión en `recursos.php` usa `127.0.0.1`, puerto `3306`, usuario `root` y contraseña vacía. Si en tu equipo los datos son distintos, ajustá `SERVIDOR`, `PUERTO`, `USUARIO` o `PASS` en tu copia. No compartas contraseñas personales.
 
-Si tu terminal usa otro PHP podés indicar el ejecutable con `PHP_BIN=/Applications/XAMPP/xamppfiles/bin/php bash iniciar.sh`. Para revisar la instalación usá `php -v` y `php -m`. También se pueden pasar `DB_HOST`, `DB_PORT`, `DB_USER` y `DB_PASS` por entorno. La configuración local tiene prioridad.
+Se usa Apache 2.4, PHP 8.2 o posterior con mysqli, mysqlnd, mbstring, fileinfo, iconv y zlib, y MySQL o MariaDB con InnoDB. FPDF y Chart.js ya están en `librerias/`. Cada documento puede ser PDF, JPG o PNG de hasta 5 MB.
 
-En Windows, o para iniciar manualmente desde la raíz con PHP disponible en la terminal, ejecutá en orden
-
-```sh
-php instalar.php
-php -d upload_max_filesize=5M -d post_max_size=12M -S 127.0.0.1:8080 -t public
-```
-
-Si usás Apache configurá la raíz del sitio en `public/` y los mismos límites de subida. Para una instalación con datos reales habría que quitar las cuentas de demostración, usar un usuario de base con permisos mínimos y configurar HTTPS. El servidor integrado se usa solo para desarrollo local.
+Los archivos `.htaccess` protegen los adjuntos, el SQL y las carpetas internas. Al pedir `http://localhost/Parcial-Programacion3/inscripcionesinstitucion.sql` Apache debe devolver **403**. Si el navegador descarga el archivo, verificá que se hayan copiado los `.htaccess` y que Apache permita `AllowOverride All` para la carpeta del proyecto antes de subir documentos. Esta entrega usa datos ficticios para una demostración local.
 
 ## Dónde está cada parte
 
 | Ruta | Función |
 |---|---|
-| `public/index.php`, `public/js/` y `public/css/` | Acceso, formularios, gestión de solicitudes y gráficos |
-| `public/*.php` y `public/usuarios/` | Controladores HTTP, respuestas JSON y descargas |
+| `index.php`, `js/` y `css/` | Acceso, formularios, gestión de solicitudes y gráficos |
+| `*.php` y `usuarios/` | Controladores HTTP, respuestas JSON y descargas |
 | `recursos.php` y `validar_sesion.php` | Conexión compartida, sesión de 30 minutos, permisos, CSRF y validaciones |
 | `conexionbd/` | CRUD, usuarios, inscripciones, documentos, comprobantes, panel y avisos |
-| `uploads/` | Adjuntos por usuario y constancias, fuera de la raíz web |
+| `uploads/` | Adjuntos y constancias por usuario. Las descargas pasan por `archivo.php` |
 | `docs/` | Informe, capturas, [comprobante](docs/Comprobante-ejemplo.pdf), reporte y video de 2 min 04 s |
 
 ## Pruebas
 
-En una copia de demostración recién instalada, con el servidor activo en 8080, abrí una segunda terminal en el proyecto y ejecutá
+El [registro de las 11 pruebas](docs/evidencias/pruebas.txt) corresponde a Apache 2.4, PHP 8.4 y MariaDB 10.11 en Linux. Incluye los rechazos esperados por permisos, documentación incompleta y cambios simultáneos. Para comprobar la transacción se provocó un error de clave foránea y se verificó que tanto la ficha como el historial conservaran sus valores.
 
-```sh
-php pruebas/flujo.php --demo
-```
-
-Si elegiste 8081, agregá `8081` al final. El ensayo crea una cuenta, una inscripción y dos adjuntos. Requiere que las fichas de Ana y Leo mantengan su estado inicial. Ejecutalo antes del recorrido manual. Los códigos 403, 404, 409 y 422 son esperados en los casos de rechazo. La prueba de transacción fuerza una clave foránea inválida y verifica el estado y el historial tras la reversión. El [registro de ejecución](docs/evidencias/pruebas.txt) muestra cada comprobación.
+El archivo `pruebas/flujo.php` es opcional y se usa solo para desarrollo. En una copia limpia de la base de ejemplo, con Apache y MySQL activos y PHP con cURL, se puede repetir el ensayo con `php pruebas/flujo.php --demo http://localhost/Parcial-Programacion3/`. Crea una cuenta, una inscripción y dos adjuntos de prueba.

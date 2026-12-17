@@ -12,8 +12,14 @@ define('ESTADOS', ['Pendiente','Observada','Aprobada','Rechazada']);
 define('CARRERAS', ['Desarrollo de Software','Diseño Gráfico','Administración de Empresas','Mantenimiento']);
 define('PRIVADO', __DIR__.'/uploads/');
 
-$c = require __DIR__.'/config.php';
-$baseDatos = new Basededatos($c['host'],$c['usuario'],$c['clave'],$c['base'],$c['puerto']);
+// Conexión del parcial. Los valores por defecto corresponden a XAMPP local.
+define('SERVIDOR', getenv('DB_HOST') ?: '127.0.0.1');
+define('USUARIO', getenv('DB_USER') ?: 'root');
+define('PASS', getenv('DB_PASS') === false ? '' : getenv('DB_PASS'));
+define('PUERTO', (int)(getenv('DB_PORT') ?: 3306));
+define('BASE', 'cent35_final');
+
+$baseDatos = new Basededatos(SERVIDOR, USUARIO, PASS, BASE, PUERTO);
 $usuarios = new Usuarios($baseDatos);
 $panel = new Panel($baseDatos);
 $documentos = new Documentos($baseDatos);

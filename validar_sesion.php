@@ -18,11 +18,31 @@ function responder(array $datos, int $codigo = 200): never {
 
 set_exception_handler(function (Throwable $e) {
     if ($e instanceof Problema) {
+        // Al volver a una pantalla con la sesión vencida se muestra el ingreso.
+        // Las peticiones de JavaScript siguen recibiendo el código 401 y el JSON.
+        if ($e->getCode() === 401 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' &&
+            str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html') &&
+            in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), [
+                'home_alumno.php', 'home_docadmin.php',
+                'alta_inscripcion_form.php', 'mod_inscripcion_form.php'
+            ], true)) {
+            header('Location: index.php');
+            exit;
+        }
         responder(['error'=>$e->getMessage()], $e->getCode());
     }
     $ref = bin2hex(random_bytes(4));
     error_log("$ref ".get_class($e).' #'.$e->getCode().' '.
         basename($e->getFile()).' L'.$e->getLine());
+    if ($e instanceof mysqli_sql_exception) {
+        $mensaje = match ($e->getCode()) {
+            1049,1146 => 'Falta importar inscripcionesinstitucion.sql en phpMyAdmin.',
+            1044,1045 => 'Revisá los datos de conexión a MySQL en recursos.php.',
+            2002,2003 => 'Verificá que MySQL esté iniciado en XAMPP y que el puerto sea correcto.',
+            default => 'No se pudo completar la operación.'
+        };
+        responder(['error'=>$mensaje, 'referencia'=>$ref], 500);
+    }
     responder(['error'=>'No se pudo completar la operación.',
                'referencia'=>$ref], 500);
 });
@@ -31,7 +51,8 @@ session_set_cookie_params([
     'httponly' => true, 'samesite' => 'Lax', 'path' => '/',
     'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
 ]);
-session_name('cent35_final');
+// Permite abrir dos copias del parcial en el mismo servidor sin compartir sesión.
+session_name('cent35_'.substr(hash('sha256', __DIR__), 0, 12));
 session_start();
 if (isset($_SESSION['usuario_id']) && time()-($_SESSION['ultima'] ?? 0)>1800) {
     cerrar();

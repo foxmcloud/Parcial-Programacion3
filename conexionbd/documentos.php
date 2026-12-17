@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/../GestionArchivos/EliminarCarpeta.php';
 class Documentos {
     private $base;
 
@@ -34,8 +35,12 @@ class Documentos {
 
         if (!is_dir(PRIVADO.$carpeta)){
             if (!mkdir(PRIVADO.$carpeta, 0750, true) && !is_dir(PRIVADO.$carpeta)) {
-                throw new RuntimeException('No se pudo crear la carpeta');
+                throw new Problema('Apache necesita permiso de escritura en uploads.', 500);
             }
+        }
+
+        if (!is_writable(PRIVADO.$carpeta)) {
+            throw new Problema('Apache necesita permiso de escritura en uploads y sus subcarpetas.', 500);
         }
 
         $nombre = bin2hex(random_bytes(16)).'.'.$ext;
@@ -82,6 +87,7 @@ class Documentos {
             if (is_file(PRIVADO.$r) && !unlink(PRIVADO.$r)) {
                 error_log('Quedó un archivo privado para revisar');
             }
+            if (str_contains($r, '/')) eliminarCarpeta((int)dirname($r));
         }
     }
 
