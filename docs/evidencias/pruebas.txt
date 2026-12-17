@@ -1,0 +1,57 @@
+    HTTP 200  sesion.php
+    HTTP 200  usuarios/logincheck.php
+    HTTP 200  sesion.php
+    HTTP 200  usuarios/logincheck.php
+    HTTP 200  sesion.php
+    HTTP 201  usuarios/Registroinsert.php
+    HTTP 200  usuarios/logincheck.php
+    HTTP 200  sesion.php
+    HTTP 200  usuarios/logincheck.php
+    HTTP 403  home_docadmin.php
+    HTTP 403  estadisticas.php
+    HTTP 403  reporte.php
+    HTTP 403  cambiar_estado.php
+    HTTP 403  cambiar_estado.php
+OK  01. Permisos y control CSRF
+    HTTP 200  estadisticas.php
+    HTTP 201  alta_inscripcion.php
+    HTTP 200  confirmar_inscripcion.php
+    HTTP 200  home_alumno.php
+    HTTP 403  detalle.php?id=317
+    HTTP 404  archivo.php?tipo=doc&id=32
+    HTTP 200  archivo.php?tipo=pdf&id=17
+OK  02. Privacidad de la ficha y descarga del comprobante propio
+    HTTP 200  home_docadmin.php?pagina=2
+    HTTP 200  home_docadmin.php?q=Leo&estado=Pendiente&carrera=Desarrollo+de+Software
+OK  03. Paginación y búsqueda combinada
+    HTTP 422  cambiar_estado.php
+    HTTP 200  detalle.php?id=301
+OK  04. Se impide aprobar sin título
+    HTTP 200  detalle.php?id=317
+    HTTP 200  detalle.php?id=317
+    HTTP 422  cambiar_estado.php
+    HTTP 200  cambiar_estado.php
+OK  05. Motivo obligatorio al observar
+    HTTP 409  cambiar_estado.php
+    HTTP 200  detalle.php?id=317
+OK  10. Dos administradores con la misma versión. El segundo recibe 409
+    HTTP 200  home_alumno.php
+    HTTP 404  leida.php
+    HTTP 204  leida.php
+    HTTP 200  home_alumno.php
+OK  06. Aviso al alumno y marca de lectura
+    HTTP 200  mod_inscripcion.php
+OK  07. Se reemplaza solo el DNI y se conserva el título
+    HTTP 200  detalle.php?id=317
+    HTTP 200  cambiar_estado.php
+    HTTP 200  detalle.php?id=317
+    HTTP 200  cambiar_estado.php
+    HTTP 200  detalle.php?id=317
+OK  08. Historial cronológico
+OK  09. Error SQL 1452. Se revierten la ficha y el historial
+    HTTP 200  estadisticas.php
+    HTTP 200  reporte.php?desde=2026-06-01&hasta=2026-11-30
+OK  11. Totales, porcentaje y reporte FPDF
+    HTTP 200  salir.php
+    HTTP 401  home_alumno.php
+FIN. Se completaron los 11 escenarios.
