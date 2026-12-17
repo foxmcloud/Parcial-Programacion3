@@ -48,10 +48,6 @@ function exigir(int $rol): int {
     if (empty($_SESSION['usuario_id'])) {
         throw new Problema('Iniciá sesión.', 401);
     }
-    if (time() - ($_SESSION['ultima'] ?? 0) > 1800) {
-        cerrar();
-        throw new Problema('Sesión vencida. Volvé a ingresar.', 401);
-    }
     $_SESSION['ultima'] = time();
     if ($_SESSION['rol'] !== $rol) {
         throw new Problema('Acceso denegado.', 403);
@@ -83,6 +79,7 @@ function entero($valor): int {
 
 function texto($valor, int $max, bool $obligatorio = true): string {
     if (!is_string($valor)) throw new Problema('Texto inválido.', 422);
+    if (str_contains($valor, "\0")) throw new Problema('Texto inválido.',422);
     $v = trim($valor);
     if (($obligatorio && $v === '') || mb_strlen($v) > $max) {
         throw new Problema("Revisá el campo. Máximo $max caracteres.", 422);

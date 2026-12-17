@@ -76,10 +76,9 @@ class Inscripciones {
         $archivosAnteriores = [];
 
         try {
-            $this->base->ejecutarTransaccion(function () use ($accion,&$archivosNuevos,&$archivosAnteriores)
-                                    {
-                                        $accion($archivosNuevos,$archivosAnteriores);
-                                    });
+            $this->base->ejecutarTransaccion(function () use ($accion, &$archivosNuevos, &$archivosAnteriores) {
+                $accion($archivosNuevos, $archivosAnteriores);
+            });
         } catch (Throwable $error) {
             // MySQL revierte los registros, pero los archivos se retiran aparte.
             Documentos::limpiar($archivosNuevos);
@@ -108,7 +107,13 @@ class Inscripciones {
                 [$idUsuario]
             );
 
-            $this->base->ejecutarModificacion($sql, $parametros);
+            // UNIQUE impide una segunda ficha incluso con dos envíos simultáneos.
+            try {
+                $this->base->ejecutarModificacion($sql, $parametros);
+            } catch (mysqli_sql_exception $e) {
+                if ($e->getCode() !== 1062) throw $e;
+                throw new Problema("Ya existe una inscripción para este usuario.", 409);
+            }
 
             $idInscripcion = $this->base->obtenerUltimoId();
 
